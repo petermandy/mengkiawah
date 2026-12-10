@@ -19,5 +19,26 @@
 <p class="fallback">Loading… <a href="https://script.google.com/macros/s/AKfycbwdQ92pqDLExkNUwlgr9ukrpwAj9o8bax3e2ZR3eYaDseBr0pHyWZeltk8Ha34mApu2/exec">Open the site directly</a></p>
 <iframe src="https://script.google.com/macros/s/AKfycbwdQ92pqDLExkNUwlgr9ukrpwAj9o8bax3e2ZR3eYaDseBr0pHyWZeltk8Ha34mApu2/exec" title="Meng Kiawah" allow="clipboard-write"></iframe>
 <a class="sd" href="https://claude.ai/artifact/SVqGGLCZvidUcw4AG7yHKe" target="_blank" rel="noopener">sportsDouche record book</a>
+<script>
+// Hide anything injected into the page (e.g. the "Powered by Netlify" badge) so it doesn't cover the menu.
+(function () {
+  var keep = function (el) {
+    return el.tagName === 'SCRIPT' || el.tagName === 'STYLE' || el.tagName === 'LINK' ||
+      el.tagName === 'IFRAME' || el.classList.contains('fallback') || el.classList.contains('sd');
+  };
+  var sweep = function () {
+    [document.body, document.documentElement].forEach(function (root) {
+      if (!root) return;
+      Array.prototype.forEach.call(root.children, function (el) {
+        if (el === document.head || el === document.body || keep(el)) return;
+        el.style.setProperty('display', 'none', 'important');
+      });
+    });
+  };
+  sweep();
+  new MutationObserver(sweep).observe(document.documentElement, { childList: true, subtree: false });
+  new MutationObserver(sweep).observe(document.body, { childList: true });
+})();
+</script>
 </body>
 </html>
