@@ -17,14 +17,15 @@
 </head>
 <body>
 <p class="fallback">Loading… <a href="https://script.google.com/macros/s/AKfycbwdQ92pqDLExkNUwlgr9ukrpwAj9o8bax3e2ZR3eYaDseBr0pHyWZeltk8Ha34mApu2/exec">Open the site directly</a></p>
-<iframe src="https://script.google.com/macros/s/AKfycbwdQ92pqDLExkNUwlgr9ukrpwAj9o8bax3e2ZR3eYaDseBr0pHyWZeltk8Ha34mApu2/exec" title="Meng Kiawah" allow="clipboard-write"></iframe>
+<iframe id="app" src="https://script.google.com/macros/s/AKfycbwdQ92pqDLExkNUwlgr9ukrpwAj9o8bax3e2ZR3eYaDseBr0pHyWZeltk8Ha34mApu2/exec" title="Meng Kiawah" allow="clipboard-write"></iframe>
 <a class="sd" href="https://claude.ai/artifact/SVqGGLCZvidUcw4AG7yHKe" target="_blank" rel="noopener">sportsDouche record book</a>
 <script>
-// Move anything injected into the page (e.g. the "Powered by Netlify" badge) to the bottom-left so it doesn't cover the menu.
+// Move anything injected into the page (e.g. the "Powered by Netlify" badge, which Netlify adds as its own iframe) to the bottom-left so it doesn't cover the menu.
+// Only the site's own iframe (#app) is left alone; the old rule skipped every iframe, so the badge never moved.
 (function () {
   var keep = function (el) {
     return el.tagName === 'SCRIPT' || el.tagName === 'STYLE' || el.tagName === 'LINK' ||
-      el.tagName === 'IFRAME' || el.classList.contains('fallback') || el.classList.contains('sd');
+      el.id === 'app' || el.classList.contains('fallback') || el.classList.contains('sd');
   };
   var place = function (el) {
     var st = el.style;
