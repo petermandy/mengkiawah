@@ -12,20 +12,62 @@
   iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
   .fallback { position: fixed; inset: auto 0 0 0; text-align: center; font: 13px system-ui, sans-serif; color: #fff; padding: 8px; }
   .fallback a { color: #e0a526; }
+  .yr { position: fixed; z-index: 2; right: max(12px, env(safe-area-inset-right)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 50px); display: flex; background: #12302a; border: 2px solid #e0a526; border-radius: 999px; padding: 2px; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+  .yr button { font: 600 13px system-ui, sans-serif; color: #e0a526; background: none; border: 0; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+  .yr button[aria-pressed="true"] { background: #e0a526; color: #12302a; }
+  .soon { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; color: #fff; font: 16px/1.5 system-ui, sans-serif; padding: 24px; }
+  .soon b { display: block; font-size: 22px; color: #e0a526; margin-bottom: 6px; }
   .sd { position: fixed; z-index: 2; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); background: #e0a526; color: #12302a; font: 600 14px system-ui, sans-serif; text-decoration: none; padding: 10px 14px; border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
 </style>
 </head>
 <body>
-<p class="fallback">Loading… <a href="https://script.google.com/macros/s/AKfycbwdQ92pqDLExkNUwlgr9ukrpwAj9o8bax3e2ZR3eYaDseBr0pHyWZeltk8Ha34mApu2/exec">Open the site directly</a></p>
-<iframe id="app" src="https://script.google.com/macros/s/AKfycbwdQ92pqDLExkNUwlgr9ukrpwAj9o8bax3e2ZR3eYaDseBr0pHyWZeltk8Ha34mApu2/exec" title="Meng Kiawah" allow="clipboard-write"></iframe>
+<p class="fallback">Loading… <a id="direct" href="https://script.google.com/macros/s/AKfycbwdQ92pqDLExkNUwlgr9ukrpwAj9o8bax3e2ZR3eYaDseBr0pHyWZeltk8Ha34mApu2/exec">Open the site directly</a></p>
+<iframe id="app" title="Meng Kiawah" allow="clipboard-write"></iframe>
+<div class="soon" id="soon"><div><b>Kiawah 2027 is being set up</b>The Admin is building next year's site. Tap 2026 to go back.</div></div>
+<div class="yr" id="yr" role="group" aria-label="Trip year"></div>
 <a class="sd" href="https://claude.ai/artifact/SVqGGLCZvidUcw4AG7yHKe" target="_blank" rel="noopener">sportsDouche record book</a>
 <script>
+// Trip year switch. Each year is its own copy of the trip sheet with its own web app.
+// DEFAULT_YEAR is what everyone sees first; a Meng's own pick is remembered on their device,
+// and a link with ?year=2027 opens that year directly. To make 2027 the default, change DEFAULT_YEAR.
+(function () {
+  var YEARS = {
+    '2026': 'https://script.google.com/macros/s/AKfycbwdQ92pqDLExkNUwlgr9ukrpwAj9o8bax3e2ZR3eYaDseBr0pHyWZeltk8Ha34mApu2/exec',
+    '2027': '' // paste the 2027 web app URL here once it's deployed
+  };
+  var DEFAULT_YEAR = '2026';
+  var app = document.getElementById('app'), soon = document.getElementById('soon'), direct = document.getElementById('direct'), bar = document.getElementById('yr');
+  var store = { get: function () { try { return localStorage.getItem('mengYear'); } catch (e) { return null; } }, set: function (v) { try { localStorage.setItem('mengYear', v); } catch (e) {} } };
+  var q = (location.search.match(/[?&]year=(\d{4})/) || [])[1];
+  var year = YEARS.hasOwnProperty(q) ? q : (YEARS.hasOwnProperty(store.get()) ? store.get() : DEFAULT_YEAR);
+  if (q && YEARS.hasOwnProperty(q)) store.set(q);
+  function show(y) {
+    year = y;
+    var url = YEARS[y];
+    document.title = 'Meng Kiawah ' + y;
+    Array.prototype.forEach.call(bar.children, function (b) { b.setAttribute('aria-pressed', b.textContent === y ? 'true' : 'false'); });
+    if (url) {
+      soon.style.display = 'none'; app.style.display = 'block'; direct.href = url; direct.parentNode.style.display = '';
+      if (app.getAttribute('src') !== url) app.setAttribute('src', url);
+    } else {
+      app.style.display = 'none'; app.removeAttribute('src'); soon.style.display = 'flex'; direct.parentNode.style.display = 'none';
+    }
+  }
+  Object.keys(YEARS).sort().forEach(function (y) {
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = y;
+    b.addEventListener('click', function () { if (y !== year) { store.set(y); show(y); } });
+    bar.appendChild(b);
+  });
+  show(year);
+})();
+
 // Move anything injected into the page (e.g. the "Powered by Netlify" badge, which Netlify adds as its own iframe) to the bottom-left so it doesn't cover the menu.
 // Only the site's own iframe (#app) is left alone; the old rule skipped every iframe, so the badge never moved.
 (function () {
   var keep = function (el) {
     return el.tagName === 'SCRIPT' || el.tagName === 'STYLE' || el.tagName === 'LINK' ||
-      el.id === 'app' || el.classList.contains('fallback') || el.classList.contains('sd');
+      el.id === 'app' || el.classList.contains('fallback') || el.classList.contains('sd') ||
+      el.classList.contains('yr') || el.classList.contains('soon');
   };
   var place = function (el) {
     var st = el.style;
