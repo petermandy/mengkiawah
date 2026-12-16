@@ -17,6 +17,7 @@
   .yr button[aria-pressed="true"] { background: #e0a526; color: #12302a; }
   .soon { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; color: #fff; font: 16px/1.5 system-ui, sans-serif; padding: 24px; }
   .soon b { display: block; font-size: 22px; color: #e0a526; margin-bottom: 6px; }
+  .load { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: #12302a; color: #e0a526; font: 600 22px system-ui, sans-serif; }
   .sd { position: fixed; z-index: 2; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); background: #e0a526; color: #12302a; font: 600 14px system-ui, sans-serif; text-decoration: none; padding: 10px 14px; border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
 </style>
 </head>
@@ -24,6 +25,7 @@
 <p class="fallback">Loading… <a id="direct" href="https://script.google.com/macros/s/AKfycbwdQ92pqDLExkNUwlgr9ukrpwAj9o8bax3e2ZR3eYaDseBr0pHyWZeltk8Ha34mApu2/exec">Open the site directly</a></p>
 <iframe id="app" title="Meng Kiawah" allow="clipboard-write"></iframe>
 <div class="soon" id="soon"><div><b>Kiawah 2027 is being set up</b>The Admin is building next year's site. Tap 2026 to go back.</div></div>
+<div class="load" id="load" role="status"></div>
 <div class="yr" id="yr" role="group" aria-label="Trip year"></div>
 <a class="sd" href="https://claude.ai/artifact/SVqGGLCZvidUcw4AG7yHKe" target="_blank" rel="noopener">sportsDouche record book</a>
 <script>
@@ -41,6 +43,11 @@
   var q = (location.search.match(/[?&]year=(\d{4})/) || [])[1];
   var year = YEARS.hasOwnProperty(q) ? q : (YEARS.hasOwnProperty(store.get()) ? store.get() : DEFAULT_YEAR);
   if (q && YEARS.hasOwnProperty(q)) store.set(q);
+  // Loading message while a year opens, so a tap on the switch always shows something.
+  var load = document.getElementById('load'), loadT;
+  function loading(y) { clearTimeout(loadT); load.textContent = 'Loading ' + y + '…'; load.style.display = 'flex'; loadT = setTimeout(loaded, 20000); }
+  function loaded() { clearTimeout(loadT); load.style.display = 'none'; }
+  app.addEventListener('load', function () { clearTimeout(loadT); loadT = setTimeout(loaded, 1500); });
   function show(y) {
     year = y;
     var url = YEARS[y];
@@ -48,14 +55,14 @@
     Array.prototype.forEach.call(bar.children, function (b) { b.setAttribute('aria-pressed', b.textContent === y ? 'true' : 'false'); });
     if (url) {
       soon.style.display = 'none'; app.style.display = 'block'; direct.href = url; direct.parentNode.style.display = '';
-      if (app.getAttribute('src') !== url) app.setAttribute('src', url);
+      loading(y); app.setAttribute('src', url);
     } else {
-      app.style.display = 'none'; app.removeAttribute('src'); soon.style.display = 'flex'; direct.parentNode.style.display = 'none';
+      loaded(); app.style.display = 'none'; app.removeAttribute('src'); soon.style.display = 'flex'; direct.parentNode.style.display = 'none';
     }
   }
   Object.keys(YEARS).sort().forEach(function (y) {
     var b = document.createElement('button'); b.type = 'button'; b.textContent = y;
-    b.addEventListener('click', function () { if (y !== year) { store.set(y); show(y); } });
+    b.addEventListener('click', function () { store.set(y); show(y); });
     bar.appendChild(b);
   });
   show(year);
@@ -67,7 +74,7 @@
   var keep = function (el) {
     return el.tagName === 'SCRIPT' || el.tagName === 'STYLE' || el.tagName === 'LINK' ||
       el.id === 'app' || el.classList.contains('fallback') || el.classList.contains('sd') ||
-      el.classList.contains('yr') || el.classList.contains('soon');
+      el.classList.contains('yr') || el.classList.contains('soon') || el.classList.contains('load');
   };
   var place = function (el) {
     var st = el.style;
