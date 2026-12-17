@@ -18,6 +18,7 @@
   #map { height: 56vh; min-height: 340px; border-radius: 12px; background: #dfe6e2; z-index: 0; }
   .pin { box-sizing: border-box; border: 2px solid #12302a; border-radius: 999px; background: #e0a526; color: #12302a; font: 700 13px/22px system-ui, sans-serif; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.45); }
   .pin.off { background: #fff; color: #4a544f; border-color: #6d7772; }
+  .pin.ref { background: #12302a; color: #fff; border-color: #fff; }
   .pin.on { outline: 3px solid #d1342f; }
   .spot { font-size: 18px; line-height: 24px; text-align: center; }
   .key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 14px; color: #cfd8d2; }
@@ -39,7 +40,7 @@
   <h1>2027 house vote map</h1>
   <p>All 12 houses in the poll, labeled by street number. Tap a pin or a house for details. To vote, go back to the site.</p>
   <div id="map" role="region" aria-label="Map of the 12 houses in the poll"></div>
-  <div class="key"><span><i class="g"></i>Open for our dates</span><span><i></i>Currently unavailable</span><span>⛳ Golf</span><span>🏃 Race start</span><span>🛒 Freshfields</span><span>🏠 1 Surfsong, our 2026 house (not in the poll)</span></div>
+  <div class="key"><span><i class="g"></i>Open for our dates</span><span><i></i>Currently unavailable</span><span>⛳ Golf</span><span>🏃 Race start</span><span>🛒 Freshfields</span><span>🏠1 = 1 Surfsong, our 2026 house (not in the poll)</span></div>
   <h2>Open for Dec 8–12, 2027</h2>
   <p>Resort online rates on 12/16/2026, before taxes and fees. Per Meng is split 9 ways.</p>
   <ul id="open"></ul>
@@ -61,15 +62,17 @@ var H = [
   ['38', 'Eugenia', '38-eugenia', 32.5957327, -80.1107575, '6 bedrooms, 7.5 baths, guest house, private pool'],
   ['37', 'Eugenia', '37-eugenia', 32.5951051, -80.1106333, '6 bedrooms, 5 baths, ocean view, infinity pool'],
   ['111', 'Bufflehead', '111-bufflehead', 32.6101638, -80.0634315, '6 bedrooms, 6.5 baths, private pool'],
-  ['524', 'Bufflehead', '524-bufflehead', 32.6160523, -80.0533047, '6 bedrooms, 6.5 baths, 4 kings and 4 queens']
-].map(function (a) { return { no: a[0], name: a[0] + ' ' + a[1], u: 'https://kiawahresort.com/accommodations/home-rentals/listings/' + a[2] + '/', ll: [a[3], a[4]], d: a[5], p: a[6] || '', past: a[7] || '' }; });
-var SPOTS = [['⛳', 'Oak Point', 32.6186, -80.1448], ['⛳', 'Osprey Point', 32.6149, -80.0605], ['⛳', 'The Ocean Course', 32.6116, -80.0288], ['🏃', 'Half marathon start / finish', 32.5916, -80.1235], ['🛒', 'Freshfields Village', 32.6071, -80.1483], ['🏠', '<b>1 Surfsong</b><br>Our 2026 house (not in the poll)', 32.6074, -80.0697]];
+  ['524', 'Bufflehead', '524-bufflehead', 32.6160523, -80.0533047, '6 bedrooms, 6.5 baths, 4 kings and 4 queens'],
+  ['🏠1', 'Surfsong', '1-surfsong', 32.6074, -80.0697, 'For comparison only', '', 'Our 2026 house (not in the poll)'] // map pin only, not listed
+].map(function (a) { return { no: a[0], name: a[0].replace('🏠', '') + ' ' + a[1], u: 'https://kiawahresort.com/accommodations/home-rentals/listings/' + a[2] + '/', ll: [a[3], a[4]], d: a[5], p: a[6] || '', past: a[7] || '', ref: a[2] === '1-surfsong' }; });
+var SPOTS = [['⛳', 'Oak Point', 32.6186, -80.1448], ['⛳', 'Osprey Point', 32.6149, -80.0605], ['⛳', 'The Ocean Course', 32.6116, -80.0288], ['🏃', 'Half marathon start / finish', 32.5916, -80.1235], ['🛒', 'Freshfields Village', 32.6071, -80.1483]];
 
 function links(h) {
   return '<a href="' + h.u + '" target="_blank" rel="noopener">Photos &amp; details ↗</a><a href="https://www.google.com/maps/dir/?api=1&destination=' + h.ll.join(',') + '" target="_blank" rel="noopener">Directions ↗</a>';
 }
 // The list works even if the map can't load.
 H.forEach(function (h) {
+  if (h.ref) return;
   var li = document.createElement('li');
   li.innerHTML = '<button type="button">' + h.name + '</button><small>' + (h.past ? '<em class="past">🏠 ' + h.past + '</em><br>' : '') + (h.p ? '<b>' + h.p + '</b><br>' : '') + h.d + '</small>' + links(h);
   li.firstChild.addEventListener('click', function () { pick(h, true); });
@@ -88,14 +91,14 @@ if (window.L) {
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
   map.fitBounds(H.map(function (h) { return h.ll; }), { padding: [30, 30], animate: false });
   SPOTS.forEach(function (s) {
-    L.marker([s[2], s[3]], { title: s[1].replace(/<br>/g, ': ').replace(/<[^>]+>/g, ''), zIndexOffset: -500, icon: L.divIcon({ className: 'spot', html: s[0], iconSize: [24, 24] }) }).addTo(map).bindPopup(s[1]);
+    L.marker([s[2], s[3]], { title: s[1], zIndexOffset: -500, icon: L.divIcon({ className: 'spot', html: s[0], iconSize: [24, 24] }) }).addTo(map).bindPopup(s[1]);
   });
   H.forEach(function (h) {
     h.w = 20 + 8 * h.no.length;
     h.line = L.polyline([h.ll, h.ll], { color: '#12302a', weight: 2, interactive: false }).addTo(map);
     h.dot = L.circleMarker(h.ll, { radius: 3, color: '#12302a', fillColor: '#12302a', fillOpacity: 1, interactive: false }).addTo(map);
-    h.m = L.marker(h.ll, { title: h.name, alt: h.name, icon: L.divIcon({ className: 'pin' + (h.p ? '' : ' off'), html: h.no, iconSize: [h.w, 26] }) }).addTo(map)
-      .bindPopup('<b>' + h.name + '</b><br>' + (h.past ? '🏠 ' + h.past + '<br>' : '') + (h.p || 'Currently unavailable') + '<br>' + h.d + '<br>' + links(h), { maxWidth: 220, autoPanPadding: [20, 20] });
+    h.m = L.marker(h.ll, { title: h.name, alt: h.name, icon: L.divIcon({ className: 'pin' + (h.ref ? ' ref' : h.p ? '' : ' off'), html: h.no, iconSize: [h.w, 26] }) }).addTo(map)
+      .bindPopup('<b>' + h.name + '</b><br>' + (h.past ? '🏠 ' + h.past + '<br>' : '') + (h.ref ? '' : (h.p || 'Currently unavailable') + '<br>') + h.d + '<br>' + links(h), { maxWidth: 220, autoPanPadding: [20, 20] });
     h.m.on('click', function () { pick(h); });
   });
   // Neighbors overlap when zoomed out: nudge labels apart and draw a line back to the real spot.
