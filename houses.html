@@ -19,6 +19,9 @@
   .pin { box-sizing: border-box; border: 2px solid #12302a; border-radius: 999px; background: #e0a526; color: #12302a; font: 700 13px/22px system-ui, sans-serif; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.45); }
   .pin.off { background: #fff; color: #4a544f; border-color: #6d7772; }
   .pin.on { outline: 3px solid #d1342f; }
+  .mile { box-sizing: border-box; border: 1.5px solid #fff; border-radius: 50%; background: #d1342f; color: #fff; font: 700 10px/15px system-ui, sans-serif; text-align: center; }
+  .key i.rt { width: 22px; height: 4px; border: 0; border-radius: 2px; background: #d1342f; vertical-align: 3px; }
+  .run { color: #ffb4a8; }
   .spot { font-size: 18px; line-height: 24px; text-align: center; }
   .key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 14px; color: #cfd8d2; }
   .key i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; border: 2px solid #6d7772; background: #fff; vertical-align: -2px; }
@@ -39,7 +42,8 @@
   <h1>2027 house vote map</h1>
   <p>All 13 houses in the poll, labeled by street number. Tap a pin or a house for details. To vote, go back to the site.</p>
   <div id="map" role="region" aria-label="Map of the 13 houses in the poll"></div>
-  <div class="key"><span><i class="g"></i>Open for our dates</span><span><i></i>Currently unavailable</span><span>⛳ Golf</span><span>🏃 Race start</span><span>🛒 Freshfields</span></div>
+  <div class="key"><span><i class="g"></i>Open for our dates</span><span><i></i>Currently unavailable</span><span><i class="rt"></i>Half-marathon course, with miles</span><span>⛳ Golf</span><span>🏃 Race start / finish</span><span>🛒 Freshfields</span></div>
+  <p style="margin-top:10px">The course shown is the 2026 half marathon; 2027's could change. Distances to it are straight-line.</p>
   <h2>Open for Dec 8–12, 2027</h2>
   <p>Resort online rates on 12/16/2026, before taxes and fees. Per Meng is split 9 ways.</p>
   <ul id="open"></ul>
@@ -64,7 +68,21 @@ var H = [
   ['111', 'Bufflehead', '111-bufflehead', 32.6101638, -80.0634315, '6 bedrooms, 6.5 baths, private pool'],
   ['524', 'Bufflehead', '524-bufflehead', 32.6160523, -80.0533047, '6 bedrooms, 6.5 baths, 4 kings and 4 queens']
 ].map(function (a) { return { no: a[0], name: a[0] + ' ' + a[1], u: 'https://kiawahresort.com/accommodations/home-rentals/listings/' + a[2] + '/', ll: [a[3], a[4]], d: a[5], p: a[6] || '', past: a[7] || '' }; });
-var SPOTS = [['⛳', 'Oak Point', 32.6186, -80.1448], ['⛳', 'Osprey Point', 32.6149, -80.0605], ['⛳', 'The Ocean Course', 32.6116, -80.0288], ['🏃', 'Half marathon start / finish', 32.5916, -80.1235], ['🛒', 'Freshfields Village', 32.6071, -80.1483]];
+var SPOTS = [['⛳', 'Oak Point', 32.6186, -80.1448], ['⛳', 'Osprey Point', 32.6149, -80.0605], ['⛳', 'The Ocean Course', 32.6116, -80.0288], ['🏃', 'Half marathon start / finish', 32.5928, -80.1224], ['🛒', 'Freshfields Village', 32.6071, -80.1483]];
+
+// Half-marathon course: 2022 GPS track (goandrace.com), checked against the official 2026 course map (kica.us). Miles are scaled to 13.1.
+var ROUTE = [[32.59315,-80.12326],[32.59332,-80.12322],[32.59368,-80.12300],[32.59442,-80.12300],[32.59544,-80.12306],[32.59568,-80.12319],[32.59617,-80.12249],[32.59622,-80.12207],[32.59622,-80.12190],[32.59613,-80.12150],[32.59605,-80.12113],[32.59626,-80.11986],[32.59637,-80.11925],[32.59644,-80.11840],[32.59658,-80.11804],[32.59671,-80.11793],[32.59738,-80.11790],[32.59846,-80.11793],[32.59944,-80.11793],[32.59961,-80.11777],[32.59975,-80.11710],[32.59979,-80.11655],[32.59975,-80.11625],[32.59992,-80.11618],[32.60035,-80.11630],[32.60074,-80.11490],[32.60109,-80.11346],[32.60149,-80.11208],[32.60164,-80.11072],[32.60166,-80.11016],[32.60179,-80.10963],[32.60223,-80.10884],[32.60243,-80.10830],[32.60246,-80.10750],[32.60248,-80.10633],[32.60264,-80.10534],[32.60285,-80.10441],[32.60289,-80.10345],[32.60279,-80.10258],[32.60275,-80.10234],[32.60227,-80.10243],[32.60202,-80.10241],[32.60174,-80.10211],[32.60143,-80.10171],[32.60118,-80.10159],[32.60073,-80.10159],[32.60004,-80.10177],[32.59968,-80.10171],[32.59937,-80.10145],[32.59909,-80.10089],[32.59913,-80.10032],[32.59949,-80.09945],[32.60011,-80.09829],[32.60035,-80.09774],[32.60044,-80.09725],[32.60038,-80.09644],[32.60050,-80.09586],[32.60100,-80.09492],[32.60128,-80.09473],[32.60176,-80.09486],[32.60277,-80.09497],[32.60294,-80.09517],[32.60351,-80.09580],[32.60403,-80.09613],[32.60432,-80.09623],[32.60439,-80.09591],[32.60461,-80.09536],[32.60469,-80.09521],[32.60522,-80.09463],[32.60572,-80.09434],[32.60668,-80.09388],[32.60714,-80.09348],[32.60769,-80.09269],[32.60918,-80.09052],[32.60946,-80.09030],[32.60992,-80.09005],[32.60995,-80.08992],[32.61017,-80.08979],[32.61047,-80.08974],[32.61072,-80.08929],[32.61078,-80.08753],[32.61083,-80.08669],[32.61097,-80.08596],[32.61142,-80.08486],[32.61181,-80.08425],[32.61269,-80.08316],[32.61297,-80.08264],[32.61318,-80.08171],[32.61310,-80.08090],[32.61295,-80.07985],[32.61302,-80.07918],[32.61319,-80.07862],[32.61425,-80.07606],[32.61483,-80.07437],[32.61491,-80.07355],[32.61484,-80.07275],[32.61476,-80.07233],[32.61465,-80.07145],[32.61465,-80.07118],[32.61467,-80.07074],[32.61484,-80.06978],[32.61508,-80.06897],[32.61543,-80.06821],[32.61592,-80.06749],[32.61714,-80.06629],[32.61793,-80.06533],[32.61834,-80.06449],[32.61874,-80.06304],[32.61913,-80.06161],[32.61944,-80.06108],[32.61991,-80.06061],[32.62112,-80.05959],[32.62156,-80.05897],[32.62190,-80.05816],[32.62208,-80.05732],[32.62232,-80.05611],[32.62274,-80.05427],[32.62341,-80.05272],[32.62363,-80.05216],[32.62372,-80.05134],[32.62368,-80.05089],[32.62342,-80.05017],[32.62303,-80.04964],[32.62241,-80.04922],[32.62097,-80.04872],[32.62058,-80.04859],[32.62012,-80.04863],[32.61902,-80.04933],[32.61872,-80.04946],[32.61809,-80.04946],[32.61767,-80.04947],[32.61692,-80.04980],[32.61648,-80.04989],[32.61575,-80.04984],[32.61547,-80.04998],[32.61522,-80.05033],[32.61487,-80.05121],[32.61456,-80.05153],[32.61418,-80.05165],[32.61392,-80.05160],[32.61356,-80.05137],[32.61322,-80.05069],[32.61308,-80.05046],[32.61276,-80.05026],[32.61200,-80.05009],[32.61184,-80.05058],[32.61164,-80.05078],[32.61129,-80.05088],[32.61094,-80.05094],[32.61062,-80.05125],[32.61037,-80.05196],[32.60994,-80.05381],[32.60985,-80.05455],[32.60982,-80.05597],[32.60971,-80.05691],[32.60957,-80.05762],[32.60912,-80.05900],[32.60874,-80.06000],[32.60867,-80.06035],[32.60871,-80.06080],[32.60892,-80.06165],[32.60889,-80.06225],[32.60865,-80.06312],[32.60854,-80.06377],[32.60844,-80.06513],[32.60856,-80.06621],[32.60833,-80.06740],[32.60803,-80.06834],[32.60788,-80.06855],[32.60785,-80.06862],[32.60773,-80.06907],[32.60706,-80.06957],[32.60680,-80.06964],[32.60654,-80.06984],[32.60634,-80.07021],[32.60620,-80.07082],[32.60590,-80.07227],[32.60580,-80.07299],[32.60574,-80.07373],[32.60565,-80.07414],[32.60554,-80.07441],[32.60547,-80.07474],[32.60545,-80.07594],[32.60519,-80.07666],[32.60457,-80.07764],[32.60452,-80.07800],[32.60458,-80.07861],[32.60446,-80.07913],[32.60423,-80.07956],[32.60413,-80.08000],[32.60410,-80.08081],[32.60374,-80.08226],[32.60372,-80.08252],[32.60386,-80.08296],[32.60403,-80.08309],[32.60436,-80.08314],[32.60462,-80.08302],[32.60511,-80.08240],[32.60535,-80.08229],[32.60630,-80.08195],[32.60734,-80.08153],[32.60752,-80.08215],[32.60767,-80.08278],[32.60758,-80.08340],[32.60740,-80.08373],[32.60683,-80.08415],[32.60643,-80.08421],[32.60626,-80.08422],[32.60556,-80.08442],[32.60541,-80.08438],[32.60505,-80.08452],[32.60488,-80.08467],[32.60473,-80.08493],[32.60458,-80.08493],[32.60440,-80.08534],[32.60421,-80.08543],[32.60370,-80.08535],[32.60338,-80.08491],[32.60308,-80.08472],[32.60286,-80.08468],[32.60257,-80.08471],[32.60236,-80.08591],[32.60248,-80.08602],[32.60271,-80.08606],[32.60315,-80.08678],[32.60383,-80.08716],[32.60430,-80.08760],[32.60403,-80.08815],[32.60374,-80.08865],[32.60382,-80.08869],[32.60332,-80.08945],[32.60278,-80.09028],[32.60265,-80.09074],[32.60264,-80.09081],[32.60249,-80.09084],[32.60226,-80.09085],[32.60203,-80.09080],[32.60162,-80.09085],[32.60099,-80.09093],[32.60054,-80.09174],[32.60046,-80.09219],[32.60034,-80.09266],[32.60059,-80.09324],[32.60088,-80.09337],[32.60101,-80.09334],[32.60133,-80.09340],[32.60169,-80.09339],[32.60180,-80.09347],[32.60178,-80.09357],[32.60179,-80.09385],[32.60181,-80.09424],[32.60175,-80.09465],[32.60140,-80.09475],[32.60116,-80.09477],[32.60085,-80.09516],[32.60055,-80.09574],[32.60041,-80.09619],[32.60039,-80.09665],[32.60044,-80.09717],[32.60039,-80.09757],[32.60014,-80.09823],[32.59952,-80.09941],[32.59913,-80.10032],[32.59909,-80.10089],[32.59937,-80.10145],[32.59912,-80.10155],[32.59895,-80.10171],[32.59885,-80.10202],[32.59882,-80.10287],[32.59896,-80.10356],[32.59909,-80.10367],[32.59897,-80.10407],[32.59781,-80.10358],[32.59770,-80.10393],[32.59595,-80.10938],[32.59594,-80.10986],[32.59706,-80.11042],[32.59739,-80.11047],[32.59784,-80.11063],[32.59822,-80.11123],[32.59869,-80.11176],[32.59938,-80.11202],[32.59978,-80.11438],[32.59940,-80.11422],[32.59890,-80.11414],[32.59828,-80.11418],[32.59729,-80.11433],[32.59703,-80.11441],[32.59660,-80.11455],[32.59607,-80.11429],[32.59474,-80.11371],[32.59445,-80.11449],[32.59389,-80.11521],[32.59369,-80.11549],[32.59308,-80.11727],[32.59298,-80.11767],[32.59302,-80.11866],[32.59332,-80.11908],[32.59327,-80.11927],[32.59312,-80.12006],[32.59312,-80.12032],[32.59309,-80.12043],[32.59288,-80.12050],[32.59244,-80.12060],[32.59229,-80.12104],[32.59226,-80.12133]];
+// Straight-line distance from each house to the course, and the nearest mile. 24A Eugenia's pin is approximate.
+var RUN = {
+  '1 Surfsong': 'On the run course (mile 8)', '137 Flyway Drive': 'On the run course (mile 7)',
+  '24A Eugenia': 'About 50 yards from the run course (mile 12)', '9 Bufflehead': 'About 80 yards from the run course (mile 8)',
+  '109 Flyway Drive': 'About 90 yards from the run course (mile 7)', '38 Eugenia': 'About 95 yards from the run course (mile 12)',
+  '96 Surfsong': 'About 115 yards from the run course (mile 9)', '37 Eugenia': 'About 130 yards from the run course (mile 12)',
+  '111 Bufflehead': 'About 185 yards from the run course (mile 8)', '524 Bufflehead': 'About 255 yards from the run course (mile 6.5)',
+  '274 Tallow Tree': 'About 290 yards from the run course (mile 5)', '46 Ocean Course': 'About 0.9 miles from the run course (mile 6.5)',
+  '85 Blue Heron Pond': 'About 1.6 miles from the run course (mile 6)'
+};
+H.forEach(function (h) { h.run = RUN[h.name] ? '🏃 ' + RUN[h.name] : ''; });
 
 function links(h) {
   return '<a href="' + h.u + '" target="_blank" rel="noopener">Photos &amp; details ↗</a><a href="https://www.google.com/maps/dir/?api=1&destination=' + h.ll.join(',') + '" target="_blank" rel="noopener">Directions ↗</a>';
@@ -72,7 +90,7 @@ function links(h) {
 // The list works even if the map can't load.
 H.forEach(function (h) {
   var li = document.createElement('li');
-  li.innerHTML = '<button type="button">' + h.name + '</button><small>' + (h.past ? '<em class="past">🏠 ' + h.past + '</em><br>' : '') + (h.p ? '<b>' + h.p + '</b><br>' : '') + h.d + '</small>' + links(h);
+  li.innerHTML = '<button type="button">' + h.name + '</button><small>' + (h.past ? '<em class="past">🏠 ' + h.past + '</em><br>' : '') + (h.p ? '<b>' + h.p + '</b><br>' : '') + h.d + (h.run ? '<br><span class="run">' + h.run + '</span>' : '') + '</small>' + links(h);
   li.firstChild.addEventListener('click', function () { pick(h, true); });
   document.getElementById(h.p ? 'open' : 'off').appendChild(li);
 });
@@ -87,7 +105,18 @@ function pick(h, zoom) {
 if (window.L) {
   map = L.map('map', { scrollWheelZoom: false, zoomSnap: 0.25 });
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
-  map.fitBounds(H.map(function (h) { return h.ll; }), { padding: [30, 30], animate: false });
+  map.fitBounds(H.map(function (h) { return h.ll; }).concat(ROUTE), { padding: [30, 30], animate: false });
+  L.polyline(ROUTE, { color: '#fff', weight: 7, opacity: .9, interactive: false }).addTo(map);
+  L.polyline(ROUTE, { color: '#d1342f', weight: 4 }).addTo(map).bindPopup('Kiawah half-marathon course (2026)');
+  (function () {
+    var D = [0], i, m = 1;
+    for (i = 1; i < ROUTE.length; i++) D.push(D[i - 1] + map.distance(ROUTE[i - 1], ROUTE[i]));
+    for (i = 1; i < ROUTE.length && m < 14; i++) while (m < 14 && D[i] >= D[D.length - 1] * m / 13.1) {
+      var f = (D[D.length - 1] * m / 13.1 - D[i - 1]) / (D[i] - D[i - 1]), a = ROUTE[i - 1], b = ROUTE[i];
+      L.marker([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], { zIndexOffset: -400, title: 'Mile ' + m, icon: L.divIcon({ className: 'mile', html: m, iconSize: [18, 18] }) }).addTo(map).bindPopup('Half marathon, mile ' + m);
+      m++;
+    }
+  })();
   SPOTS.forEach(function (s) {
     L.marker([s[2], s[3]], { title: s[1], zIndexOffset: -500, icon: L.divIcon({ className: 'spot', html: s[0], iconSize: [24, 24] }) }).addTo(map).bindPopup(s[1]);
   });
@@ -96,7 +125,7 @@ if (window.L) {
     h.line = L.polyline([h.ll, h.ll], { color: '#12302a', weight: 2, interactive: false }).addTo(map);
     h.dot = L.circleMarker(h.ll, { radius: 3, color: '#12302a', fillColor: '#12302a', fillOpacity: 1, interactive: false }).addTo(map);
     h.m = L.marker(h.ll, { title: h.name, alt: h.name, icon: L.divIcon({ className: 'pin' + (h.p ? '' : ' off'), html: h.no, iconSize: [h.w, 26] }) }).addTo(map)
-      .bindPopup('<b>' + h.name + '</b><br>' + (h.past ? '🏠 ' + h.past + '<br>' : '') + (h.p || 'Currently unavailable') + '<br>' + h.d + '<br>' + links(h), { maxWidth: 220, autoPanPadding: [20, 20] });
+      .bindPopup('<b>' + h.name + '</b><br>' + (h.past ? '🏠 ' + h.past + '<br>' : '') + (h.p || 'Currently unavailable') + '<br>' + h.d + '<br>' + (h.run ? h.run + '<br>' : '') + links(h), { maxWidth: 220, autoPanPadding: [20, 20] });
     h.m.on('click', function () { pick(h); });
   });
   // Neighbors overlap when zoomed out: nudge labels apart and draw a line back to the real spot.
