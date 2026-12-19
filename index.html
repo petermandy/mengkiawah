@@ -19,6 +19,7 @@
   .soon b { display: block; font-size: 22px; color: #e0a526; margin-bottom: 6px; }
   .load { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: #12302a; color: #e0a526; font: 600 22px system-ui, sans-serif; }
   .sd { position: fixed; z-index: 2; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); background: #e0a526; color: #12302a; font: 600 14px system-ui, sans-serif; text-decoration: none; padding: 10px 14px; border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+  .mb { right: calc(max(12px, env(safe-area-inset-right)) + 142px); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 50px); padding: 8px 12px; }
   .hm { display: none; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 96px); }
 </style>
 </head>
@@ -29,6 +30,7 @@
 <div class="load" id="load" role="status"></div>
 <div class="yr" id="yr" role="group" aria-label="Trip year"></div>
 <a class="sd" href="https://claude.ai/artifact/SVqGGLCZvidUcw4AG7yHKe" target="_blank" rel="noopener">sportsDouche record book</a>
+<a class="sd mb" href="/mengs.html">Meet the Mengs</a>
 <a class="sd hm" id="hm" href="/houses.html">🗺️ House vote map</a>
 <script>
 // Trip year switch. Each year is its own copy of the trip sheet with its own web app.
