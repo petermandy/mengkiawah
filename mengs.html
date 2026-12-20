@@ -131,7 +131,7 @@ function page(k) {
   var d = D[k], i = ORDER.indexOf(k), ks = d.r.filter(runK), g = golf(d), st = [];
   document.title = d.n + ' · Meet the Mengs';
   st.push([ks.length, ks.length === 1 ? 'Kiawah finish' : 'Kiawah finishes']);
-  [['Marathon','best marathon'],['Half','best half'],['10 miles','best 10 miles'],['10K','best 10K'],['5K','best 5K']].forEach(function (x) { var b = best(d.r, x[0]); if (b && st.length < 5) st.push([b[4], x[1] + ', ' + b[0].slice(0, 4) + (pace(b) ? ' · ' + pace(b) : '')]); });
+  [['Marathon','best marathon'],['Half','best half'],['10 miles','best 10 miles'],['10K','best 10K'],['5K','best 5K']].forEach(function (x) { var b = best(d.r, x[0]); if (b && st.length < 6) st.push([b[4], x[1] + ', ' + b[0].slice(0, 4) + (pace(b) ? ' · ' + pace(b) : '')]); });
   if (g) { st.push([g.best, 'best Kiawah golf round']); st.push([g.avg, 'golf average, ' + g.n + ' rounds']); }
   var mx = Math.max.apply(null, ks.map(function (r) { return sec(r[4]); })), bh = best(ks, 'Half'), bf = best(ks, 'Marathon');
   var kinds = KINDS.filter(function (x) { return d.r.some(function (r) { return kind(r) === x; }); });
