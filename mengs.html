@@ -106,10 +106,10 @@ var LABEL = { Tri: 'Triathlon', Ski: 'PF on skis', Other: 'Other races' };
 var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 var root = document.getElementById('m');
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
-function sec(t) { return t.split(':').reduce(function (a, b) { return a * 60 + +b; }, 0); }
+function sec(t) { return /^[\d:.]+$/.test(t) ? t.split(':').reduce(function (a, b) { return a * 60 + +b; }, 0) : Infinity; }
 function kind(r) { return r[3].replace('*', ''); }
 var DIST = { Marathon: 26.2188, Half: 13.1094, '10 miles': 10, '10K': 6.2137, '5K': 3.1069, '50 miles': 50 };
-function pace(r) { var d = DIST[kind(r)]; if (!d || /m/.test(r[5] || '')) return ''; var p = Math.round(sec(r[4]) / d); return Math.floor(p / 60) + ':' + ('0' + p % 60).slice(-2) + '/mi'; }
+function pace(r) { var d = DIST[kind(r)]; if (!d || /m/.test(r[5] || '') || !isFinite(sec(r[4]))) return ''; var p = Math.round(sec(r[4]) / d); return Math.floor(p / 60) + ':' + ('0' + p % 60).slice(-2) + '/mi'; }
 function isK(r) { return /k/.test(r[5] || ''); }
 function runK(r) { return isK(r) && /^(Half|Marathon)$/.test(kind(r)); }
 function best(l, k) { return l.filter(function (r) { return kind(r) === k; }).sort(function (a, b) { return sec(a[4]) - sec(b[4]); })[0]; }
@@ -156,9 +156,48 @@ function page(k) {
   c.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { f = b.getAttribute('data-k'); draw(); } });
   draw();
 }
-function go() { var k = location.hash.slice(1).toLowerCase(); D.hasOwnProperty(k) ? page(k) : home(); window.scrollTo(0, 0); }
-window.addEventListener('hashchange', go);
+function go(keep) { var k = location.hash.slice(1).toLowerCase(); D.hasOwnProperty(k) ? page(k) : home(); if (!keep) window.scrollTo(0, 0); }
+window.addEventListener('hashchange', function () { go(); });
 go();
+// Race results live in the "Meng Mengs Races" Google Sheet; the list above is the fallback copy.
+var SHEET = 'https://docs.google.com/spreadsheets/d/1DbEmo4gWMI5r2mTksyk-MWWoMn4_SeNNigGpUlr_MT8/gviz/tq?tqx=out:csv&headers=1';
+function csv(t) {
+  var rows = [], row = [], f = '', q = false;
+  for (var i = 0; i < t.length; i++) {
+    var c = t[i];
+    if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && t[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f !== '' || row.length) { row.push(f); rows.push(row); }
+  return rows;
+}
+function isoDate(d) {
+  d = String(d || '').trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
+  var m = d.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  return m ? m[3] + '-' + ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2) : '';
+}
+fetch(SHEET).then(function (r) { if (!r.ok) throw r; return r.text(); }).then(function (t) {
+  var got = {};
+  csv(t).slice(1).forEach(function (c) {
+    var k = String(c[0] || '').trim().toLowerCase();
+    if (!D.hasOwnProperty(k)) return;
+    var g = got[k] = got[k] || { r: [] };
+    if (c[4] === 'Note') { g.note = c[5] || ''; return; }
+    var d = isoDate(c[1]), tm = String(c[5] || '').trim();
+    if (!d || !c[2] || !tm) return;
+    g.r.push([d, c[2], c[3] || '', c[4] || 'Other', tm, (c[6] || '').trim()]);
+  });
+  Object.keys(got).forEach(function (k) {
+    if (!got[k].r.length) return;
+    D[k].r = got[k].r.sort(function (a, b) { return a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0; });
+    if (got[k].note !== undefined) D[k].note = got[k].note;
+  });
+  go(true);
+}).catch(function () {});
 </script>
 </body>
 </html>
