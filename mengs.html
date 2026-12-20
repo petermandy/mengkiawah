@@ -159,6 +159,15 @@ function page(k) {
 }
 var FILT = {};
 function go(keep) { var k = location.hash.slice(1).toLowerCase(); D.hasOwnProperty(k) ? page(k) : home(); if (!keep) window.scrollTo(0, 0); }
+function applySheet(got) {
+  Object.keys(got).forEach(function (k) {
+    if (!D.hasOwnProperty(k) || !got[k].r.length) return;
+    D[k].r = got[k].r.slice().sort(function (a, b) { return a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0; });
+    if (got[k].note !== undefined) D[k].note = got[k].note;
+  });
+}
+var CACHED = null;
+try { CACHED = localStorage.getItem('mengsSheet'); if (CACHED) applySheet(JSON.parse(CACHED)); } catch (e) { CACHED = null; }
 window.addEventListener('hashchange', function () { go(); });
 go();
 // Race results live in the "Meng Mengs Races" Google Sheet; the list above is the fallback copy.
@@ -193,11 +202,10 @@ fetch(SHEET).then(function (r) { if (!r.ok) throw r; return r.text(); }).then(fu
     if (!d || !c[2] || !tm) return;
     g.r.push([d, c[2], c[3] || '', c[4] || 'Other', tm, (c[6] || '').trim()]);
   });
-  Object.keys(got).forEach(function (k) {
-    if (!got[k].r.length) return;
-    D[k].r = got[k].r.sort(function (a, b) { return a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0; });
-    if (got[k].note !== undefined) D[k].note = got[k].note;
-  });
+  var js = JSON.stringify(got);
+  if (js === CACHED) return; // nothing changed: leave the page alone so taps aren't lost
+  try { localStorage.setItem('mengsSheet', js); } catch (e) {}
+  applySheet(got);
   go(true);
 }).catch(function () {});
 </script>
