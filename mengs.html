@@ -108,6 +108,8 @@ var root = document.getElementById('m');
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
 function sec(t) { return t.split(':').reduce(function (a, b) { return a * 60 + +b; }, 0); }
 function kind(r) { return r[3].replace('*', ''); }
+var DIST = { Marathon: 26.2188, Half: 13.1094, '10 miles': 10, '10K': 6.2137, '5K': 3.1069, '50 miles': 50 };
+function pace(r) { var d = DIST[kind(r)]; if (!d || /m/.test(r[5] || '')) return ''; var p = Math.round(sec(r[4]) / d); return Math.floor(p / 60) + ':' + ('0' + p % 60).slice(-2) + '/mi'; }
 function isK(r) { return /k/.test(r[5] || ''); }
 function runK(r) { return isK(r) && /^(Half|Marathon)$/.test(kind(r)); }
 function best(l, k) { return l.filter(function (r) { return kind(r) === k; }).sort(function (a, b) { return sec(a[4]) - sec(b[4]); })[0]; }
@@ -129,7 +131,7 @@ function page(k) {
   var d = D[k], i = ORDER.indexOf(k), ks = d.r.filter(runK), g = golf(d), st = [];
   document.title = d.n + ' · Meet the Mengs';
   st.push([ks.length, ks.length === 1 ? 'Kiawah finish' : 'Kiawah finishes']);
-  [['Marathon','best marathon'],['Half','best half'],['10 miles','best 10 miles'],['10K','best 10K'],['5K','best 5K']].forEach(function (x) { var b = best(d.r, x[0]); if (b && st.length < 4) st.push([b[4], x[1] + ', ' + b[0].slice(0, 4)]); });
+  [['Marathon','best marathon'],['Half','best half'],['10 miles','best 10 miles'],['10K','best 10K'],['5K','best 5K']].forEach(function (x) { var b = best(d.r, x[0]); if (b && st.length < 5) st.push([b[4], x[1] + ', ' + b[0].slice(0, 4) + (pace(b) ? ' · ' + pace(b) : '')]); });
   if (g) { st.push([g.best, 'best Kiawah golf round']); st.push([g.avg, 'golf average, ' + g.n + ' rounds']); }
   var mx = Math.max.apply(null, ks.map(function (r) { return sec(r[4]); })), bh = best(ks, 'Half'), bf = best(ks, 'Marathon');
   var kinds = KINDS.filter(function (x) { return d.r.some(function (r) { return kind(r) === x; }); });
@@ -148,7 +150,7 @@ function page(k) {
     c.innerHTML = ['All'].concat(kinds).map(function (x) { return '<button type="button" data-k="' + x + '" aria-pressed="' + (x === f) + '">' + (LABEL[x] || x) + '</button>'; }).join('');
     l.innerHTML = d.r.filter(function (r) { return f === 'All' || kind(r) === f; }).map(function (r) {
       var p = r[0].split('-'), rb = /r/.test(r[5] || '');
-      return '<li><span' + (isK(r) ? ' class="k"' : '') + '>' + esc(r[1]) + '</span><b>' + (/m/.test(r[5] || '') ? '~' + r[4].replace(/:00$/, '') : r[4]) + (rb ? '†' : '') + '</b><small>' + MON[p[1] - 1] + ' ' + (isK(r) ? '' : +p[2] + ', ') + p[0] + ' · ' + r[2] + ' · ' + (r[3] === 'Tri' ? 'Triathlon' : r[3] === 'Other' ? 'Other distance' : r[3] === 'Ski' ? 'Ski marathon' : r[3]) + '</small></li>';
+      return '<li><span' + (isK(r) ? ' class="k"' : '') + '>' + esc(r[1]) + '</span><b>' + (/m/.test(r[5] || '') ? '~' + r[4].replace(/:00$/, '') : r[4]) + (rb ? '†' : '') + '</b><small>' + MON[p[1] - 1] + ' ' + (isK(r) ? '' : +p[2] + ', ') + p[0] + ' · ' + r[2] + ' · ' + (r[3] === 'Tri' ? 'Triathlon' : r[3] === 'Other' ? 'Other distance' : r[3] === 'Ski' ? 'Ski marathon' : r[3]) + (pace(r) ? ' · ' + pace(r) : '') + '</small></li>';
     }).join('');
   }
   c.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { f = b.getAttribute('data-k'); draw(); } });
