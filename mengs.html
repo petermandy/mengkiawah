@@ -145,7 +145,8 @@ function page(k) {
     '<h2>Every result</h2><div class="chips" id="c"></div><ul class="races" id="l"></ul>' +
     '<p class="note" style="margin-top:12px">Races are from Athlinks; † marks Kiawah times from the sportsDouche record book. * means the distance is inferred from the time.' + (d.note ? ' ' + esc(d.note) : '') + '</p>' +
     '<div class="nav"><a href="#' + ORDER[(i + ORDER.length - 1) % ORDER.length] + '">← ' + esc(D[ORDER[(i + ORDER.length - 1) % ORDER.length]].n) + '</a><a href="#' + ORDER[(i + 1) % ORDER.length] + '">' + esc(D[ORDER[(i + 1) % ORDER.length]].n) + ' →</a></div>';
-  var f = 'All', c = document.getElementById('c'), l = document.getElementById('l');
+  var f = (FILT.k === k && FILT.f) || 'All', c = document.getElementById('c'), l = document.getElementById('l');
+  if (f !== 'All' && kinds.indexOf(f) < 0) f = 'All';
   function draw() {
     c.innerHTML = ['All'].concat(kinds).map(function (x) { return '<button type="button" data-k="' + x + '" aria-pressed="' + (x === f) + '">' + (LABEL[x] || x) + '</button>'; }).join('');
     l.innerHTML = d.r.filter(function (r) { return f === 'All' || kind(r) === f; }).map(function (r) {
@@ -153,9 +154,10 @@ function page(k) {
       return '<li><span' + (isK(r) ? ' class="k"' : '') + '>' + esc(r[1]) + '</span><b>' + (/m/.test(r[5] || '') ? '~' + r[4].replace(/:00$/, '') : r[4]) + (rb ? '†' : '') + '</b><small>' + (/n/.test(r[5] || '') ? '' : MON[p[1] - 1] + ' ' + (isK(r) ? '' : +p[2] + ', ')) + p[0] + ' · ' + r[2] + ' · ' + (r[3] === 'Tri' ? 'Triathlon' : r[3] === 'Other' ? 'Other distance' : r[3] === 'Ski' ? 'Ski marathon' : r[3]) + (pace(r) ? ' · ' + pace(r) : '') + '</small></li>';
     }).join('');
   }
-  c.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { f = b.getAttribute('data-k'); draw(); } });
+  c.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { f = FILT.f = b.getAttribute('data-k'); FILT.k = k; draw(); } });
   draw();
 }
+var FILT = {};
 function go(keep) { var k = location.hash.slice(1).toLowerCase(); D.hasOwnProperty(k) ? page(k) : home(); if (!keep) window.scrollTo(0, 0); }
 window.addEventListener('hashchange', function () { go(); });
 go();
