@@ -44,6 +44,10 @@
   .races b { font-variant-numeric: tabular-nums; }
   .races small { grid-column: 1 / -1; color: #b5c3bc; font-size: 13.5px; }
   .races .k { color: #e0a526; }
+  .races li { cursor: pointer; -webkit-tap-highlight-color: rgba(224,165,38,.2); }
+  .races li.open { background: #1d3b35; margin: 0 -10px; padding: 9px 10px; border-radius: 6px; }
+  .races .more { grid-column: 1 / -1; margin-top: 8px; font-size: 14px; color: #dfe7e2; line-height: 1.5; }
+  .races .more a { color: #e0a526; }
   .nav { display: flex; justify-content: space-between; margin-top: 26px; }
   .nav a { padding: 10px 0; }
 </style>
@@ -110,6 +114,27 @@ function sec(t) { return /^[\d:.]+$/.test(t) ? t.split(':').reduce(function (a, 
 function kind(r) { return r[3].replace('*', ''); }
 var DIST = { Marathon: 26.2188, Half: 13.1094, '10 miles': 10, '10K': 6.2137, '5K': 3.1069, '50 miles': 50 };
 function pace(r) { var d = DIST[kind(r)]; if (!d || /m/.test(r[5] || '') || !isFinite(sec(r[4]))) return ''; var p = Math.round(sec(r[4]) / d); return Math.floor(p / 60) + ':' + ('0' + p % 60).slice(-2) + '/mi'; }
+function detail(k, r) {
+  var out = [], t = sec(r[4]), yrs = new Date().getFullYear() - +r[0].slice(0, 4);
+  var same = D[k].r.filter(function (x) { return kind(x) === kind(r) && isFinite(sec(x[4])) && !/m/.test(x[5] || ''); });
+  if (isFinite(t) && !/m/.test(r[5] || '') && same.length > 1 && ['Other', 'Tri', 'Bike', 'Ski'].indexOf(kind(r)) < 0) {
+    var rank = same.filter(function (x) { return sec(x[4]) < t; }).length + 1;
+    out.push(rank === 1 ? 'Fastest of ' + same.length + ' ' + (LABEL[kind(r)] || kind(r)) + ' results' : '#' + rank + ' of ' + same.length + ' ' + (LABEL[kind(r)] || kind(r)) + ' results');
+  }
+  if (yrs > 0) out.push(yrs + (yrs === 1 ? ' year' : ' years') + ' ago');
+  var mates = [];
+  Object.keys(D).forEach(function (o) {
+    if (o === k) return;
+    D[o].r.forEach(function (x) {
+      var sameDay = isK(r) ? isK(x) && x[0].slice(0, 4) === r[0].slice(0, 4) && kind(x) === kind(r) : x[0] === r[0] && x[1] === r[1];
+      if (sameDay) mates.push(esc(D[o].n) + ' ' + (/m/.test(x[5] || '') ? '~' + x[4].replace(/:00$/, '') : x[4]));
+    });
+  });
+  if (mates.length) out.push('Other Mengs: ' + mates.join(', '));
+  if (/m/.test(r[5] || '')) out.push('Time is from memory, not an official result');
+  out.push('<a href="https://www.google.com/search?q=' + encodeURIComponent(r[1] + ' ' + r[0].slice(0, 4) + ' results') + '" target="_blank" rel="noopener">Look up results</a>');
+  return out.join('<br>');
+}
 function isK(r) { return /k/.test(r[5] || ''); }
 function runK(r) { return isK(r) && /^(Half|Marathon)$/.test(kind(r)); }
 function best(l, k) { return l.filter(function (r) { return kind(r) === k; }).sort(function (a, b) { return sec(a[4]) - sec(b[4]); })[0]; }
@@ -145,15 +170,25 @@ function page(k) {
     '<h2>Every result</h2><div class="chips" id="c"></div><ul class="races" id="l"></ul>' +
     '<p class="note" style="margin-top:12px">Races are from Athlinks; † marks Kiawah times from the sportsDouche record book. * means the distance is inferred from the time.' + (d.note ? ' ' + esc(d.note) : '') + '</p>' +
     '<div class="nav"><a href="#' + ORDER[(i + ORDER.length - 1) % ORDER.length] + '">← ' + esc(D[ORDER[(i + ORDER.length - 1) % ORDER.length]].n) + '</a><a href="#' + ORDER[(i + 1) % ORDER.length] + '">' + esc(D[ORDER[(i + 1) % ORDER.length]].n) + ' →</a></div>';
+  var shown = [];
   var f = (FILT.k === k && FILT.f) || 'All', c = document.getElementById('c'), l = document.getElementById('l');
   if (f !== 'All' && kinds.indexOf(f) < 0) f = 'All';
   function draw() {
     c.innerHTML = ['All'].concat(kinds).map(function (x) { return '<button type="button" data-k="' + x + '" aria-pressed="' + (x === f) + '">' + (LABEL[x] || x) + '</button>'; }).join('');
-    l.innerHTML = d.r.filter(function (r) { return f === 'All' || kind(r) === f; }).map(function (r) {
+    shown = d.r.filter(function (r) { return f === 'All' || kind(r) === f; });
+    l.innerHTML = shown.map(function (r, i) {
       var p = r[0].split('-'), rb = /r/.test(r[5] || '');
-      return '<li><span' + (isK(r) ? ' class="k"' : '') + '>' + esc(r[1]) + '</span><b>' + (/m/.test(r[5] || '') ? '~' + r[4].replace(/:00$/, '') : r[4]) + (rb ? '†' : '') + '</b><small>' + (/n/.test(r[5] || '') ? '' : MON[p[1] - 1] + ' ' + (isK(r) ? '' : +p[2] + ', ')) + p[0] + ' · ' + r[2] + ' · ' + (r[3] === 'Tri' ? 'Triathlon' : r[3] === 'Other' ? 'Other distance' : r[3] === 'Ski' ? 'Ski marathon' : r[3]) + (pace(r) ? ' · ' + pace(r) : '') + '</small></li>';
+      return '<li data-i="' + i + '"><span' + (isK(r) ? ' class="k"' : '') + '>' + esc(r[1]) + '</span><b>' + (/m/.test(r[5] || '') ? '~' + r[4].replace(/:00$/, '') : r[4]) + (rb ? '†' : '') + '</b><small>' + (/n/.test(r[5] || '') ? '' : MON[p[1] - 1] + ' ' + (isK(r) ? '' : +p[2] + ', ')) + p[0] + ' · ' + r[2] + ' · ' + (r[3] === 'Tri' ? 'Triathlon' : r[3] === 'Other' ? 'Other distance' : r[3] === 'Ski' ? 'Ski marathon' : r[3]) + (pace(r) ? ' · ' + pace(r) : '') + '</small></li>';
     }).join('');
   }
+  l.addEventListener('click', function (e) {
+    if (e.target.closest('a')) return;
+    var li = e.target.closest('li'); if (!li) return;
+    var m = li.querySelector('.more');
+    if (m) { m.remove(); li.classList.remove('open'); return; }
+    li.classList.add('open');
+    li.insertAdjacentHTML('beforeend', '<div class="more">' + detail(k, shown[+li.getAttribute('data-i')]) + '</div>');
+  });
   c.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { f = FILT.f = b.getAttribute('data-k'); FILT.k = k; draw(); } });
   draw();
 }
