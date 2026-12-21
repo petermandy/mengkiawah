@@ -115,11 +115,13 @@ function kind(r) { return r[3].replace('*', ''); }
 var DIST = { Marathon: 26.2188, Half: 13.1094, '10 miles': 10, '10K': 6.2137, '5K': 3.1069, '50 miles': 50 };
 function pace(r) { var d = DIST[kind(r)]; if (!d || /m/.test(r[5] || '') || !isFinite(sec(r[4]))) return ''; var p = Math.round(sec(r[4]) / d); return Math.floor(p / 60) + ':' + ('0' + p % 60).slice(-2) + '/mi'; }
 function detail(k, r) {
-  var out = [], t = sec(r[4]), yrs = new Date().getFullYear() - +r[0].slice(0, 4);
+  var out = [];
+  if (r[6]) out.push('<b>' + esc(r[6]) + '</b>');
+  var t = sec(r[4]), yrs = new Date().getFullYear() - +r[0].slice(0, 4);
   var same = D[k].r.filter(function (x) { return kind(x) === kind(r) && isFinite(sec(x[4])) && !/m/.test(x[5] || ''); });
   if (isFinite(t) && !/m/.test(r[5] || '') && same.length > 1 && ['Other', 'Tri', 'Bike', 'Ski'].indexOf(kind(r)) < 0) {
     var rank = same.filter(function (x) { return sec(x[4]) < t; }).length + 1;
-    out.push(rank === 1 ? 'Fastest of ' + same.length + ' ' + (LABEL[kind(r)] || kind(r)) + ' results' : '#' + rank + ' of ' + same.length + ' ' + (LABEL[kind(r)] || kind(r)) + ' results');
+    out.push(rank === 1 ? 'Fastest of ' + same.length + ' at this distance' : rank + (rank % 10 === 2 && rank !== 12 ? 'nd' : rank % 10 === 3 && rank !== 13 ? 'rd' : 'th') + ' fastest of ' + same.length + ' at this distance');
   }
   if (yrs > 0) out.push(yrs + (yrs === 1 ? ' year' : ' years') + ' ago');
   var mates = [];
@@ -132,7 +134,7 @@ function detail(k, r) {
   });
   if (mates.length) out.push('Other Mengs: ' + mates.join(', '));
   if (/m/.test(r[5] || '')) out.push('Time is from memory, not an official result');
-  out.push('<a href="https://www.google.com/search?q=' + encodeURIComponent(r[1] + ' ' + r[0].slice(0, 4) + ' results') + '" target="_blank" rel="noopener">Look up results</a>');
+  out.push(/^https?:\/\//.test(r[7] || '') ? '<a href="' + esc(r[7]) + '" target="_blank" rel="noopener">Official results ↗</a>' : '<a href="https://www.google.com/search?q=' + encodeURIComponent(r[1] + ' ' + r[0].slice(0, 4) + ' results') + '" target="_blank" rel="noopener">Search for results</a>');
   return out.join('<br>');
 }
 function isK(r) { return /k/.test(r[5] || ''); }
@@ -235,7 +237,7 @@ fetch(SHEET).then(function (r) { if (!r.ok) throw r; return r.text(); }).then(fu
     if (c[4] === 'Note') { g.note = c[5] || ''; return; }
     var d = isoDate(c[1]), tm = String(c[5] || '').trim();
     if (!d || !c[2] || !tm) return;
-    g.r.push([d, c[2], c[3] || '', c[4] || 'Other', tm, (c[6] || '').trim()]);
+    g.r.push([d, c[2], c[3] || '', c[4] || 'Other', tm, (c[6] || '').trim(), String(c[7] || '').trim(), String(c[8] || '').trim()]);
   });
   var js = JSON.stringify(got);
   if (js === CACHED) return; // nothing changed: leave the page alone so taps aren't lost
